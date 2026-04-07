@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>身价计数器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #ffffff; font-family: system-ui, sans-serif; }
+        .number { font-variant-numeric: tabular-nums; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-5">
+
+<!-- 输入面板（可关闭） -->
+<div id="inputPanel" class="w-full max-w-sm bg-white border border-gray-200 rounded-lg p-6 mb-8 shadow-sm">
+    <h3 class="text-lg font-medium text-gray-800 mb-4">设置参数</h3>
+    <div class="space-y-4">
+        <div>
+            <label class="text-sm text-gray-600 block mb-1">月收入（元）</label>
+            <input id="salary" type="number" value="10000" class="w-full px-3 py-2 border border-gray-300 rounded outline-none focus:border-gray-500">
+        </div>
+        <div>
+            <label class="text-sm text-gray-600 block mb-1">月工作天数</label>
+            <input id="days" type="number" value="22" class="w-full px-3 py-2 border border-gray-300 rounded outline-none focus:border-gray-500">
+        </div>
+        <div>
+            <label class="text-sm text-gray-600 block mb-1">每日工作时长（小时）</label>
+            <input id="hours" type="number" value="8" class="w-full px-3 py-2 border border-gray-300 rounded outline-none focus:border-gray-500">
+        </div>
+    </div>
+    <div class="mt-5 flex gap-2">
+        <button onclick="startCount()" class="flex-1 py-2 bg-black text-white rounded">开始计数</button>
+        <button onclick="closePanel()" class="py-2 px-4 border border-gray-300 rounded">关闭</button>
+    </div>
+</div>
+
+<!-- 主计数器（极简纯白） -->
+<div id="counterPage" class="w-full max-w-sm text-center px-4">
+    <div class="text-sm text-gray-500 mb-1">当前每秒收益</div>
+    <div class="text-4xl font-semibold text-gray-900 number mb-8">
+        ¥<span id="perSecond">0.0000</span>
+    </div>
+
+    <div class="text-sm text-gray-500 mb-1">已赚取</div>
+    <div class="text-5xl md:text-6xl font-bold text-gray-900 number mb-10">
+        ¥<span id="total">0.00</span>
+    </div>
+
+    <button onclick="showPanel()" id="resetBtn" class="py-2 px-6 border border-gray-300 rounded text-gray-700">
+        重新设置
+    </button>
+</div>
+
+<script>
+    let perSecond = 0;
+    let total = 0;
+    let timer = null;
+
+    // 从localStorage加载配置
+    function loadConfig() {
+        const config = localStorage.getItem('netWorthConfig');
+        if (config) {
+            try {
+                const parsedConfig = JSON.parse(config);
+                document.getElementById('salary').value = parsedConfig.salary || 10000;
+                document.getElementById('days').value = parsedConfig.days || 22;
+                document.getElementById('hours').value = parsedConfig.hours || 8;
+            } catch (e) {
+                // 加载失败，使用默认值
+                document.getElementById('salary').value = 10000;
+                document.getElementById('days').value = 22;
+                document.getElementById('hours').value = 8;
+            }
+        }
+    }
+
+    // 保存配置到localStorage
+    function saveConfig() {
+        const config = {
+            salary: parseFloat(document.getElementById('salary').value) || 10000,
+            days: parseInt(document.getElementById('days').value) || 22,
+            hours: parseFloat(document.getElementById('hours').value) || 8
+        };
+        localStorage.setItem('netWorthConfig', JSON.stringify(config));
+    }
+
+    // 开始计算
+    function startCount() {
+        const salary = parseFloat(document.getElementById('salary').value) || 0;
+        const days = parseInt(document.getElementById('days').value) || 1;
+        const hours = parseFloat(document.getElementById('hours').value) || 1;
+        
+        // 核心公式
+        const totalSeconds = days * hours * 3600;
+        perSecond = salary / totalSeconds;
+        
+        // 显示每秒金额
+        document.getElementById('perSecond').innerText = perSecond.toFixed(4);
+        
+        // 保存配置
+        saveConfig();
+        
+        // 重置并启动计时器
+        clearInterval(timer);
+        total = 0;
+        timer = setInterval(() => {
+            total += perSecond;
+            document.getElementById('total').innerText = total.toFixed(2);
+        }, 100);
+        
+        closePanel();
+    }
+
+    // 关闭输入面板
+    function closePanel() {
+        document.getElementById('inputPanel').classList.add('hidden');
+    }
+
+    // 显示输入面板
+    function showPanel() {
+        document.getElementById('inputPanel').classList.remove('hidden');
+        clearInterval(timer);
+    }
+
+    // 页面加载时加载配置
+    window.onload = loadConfig;
+</script>
+</body>
+</html>
